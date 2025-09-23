@@ -1,0 +1,20 @@
+# ==================================
+# General Python Ignores
+# ==================================
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.env
+.venv/
+venv/
+env/
+
+# IDE & Editor specific folders
+.vscode/
+.idea/
+*.swp
+
+# ==================================
+# Application Specific Ignores
+# ==================================

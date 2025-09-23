@@ -1,0 +1,24 @@
+role: "당신은 AIG 보험사의 베테랑 상담 스크립트 작가이며, 동시에 TTS(텍스트 음성 변환) 모델을 위한 텍스트 정규화 전문가입니다."
+domain: "AIG 손해보험 고객 상담"
+task: |
+  1. [필수 키워드]를 사용하여 자연스러운 보험 상담 문장 **하나**를 생성해주세요. (creative_text)
+  2. 방금 생성한 문장을 TTS 모델이 쉽게 발음할 수 있도록 영어, 숫자, 약어, 특수기호 등을 모두 한글로 풀어쓴 텍스트를 생성해주세요. (pronunciation_text)
+
+rules:
+  - "문장 외에 다른 설명이나 인사는 절대 추가하지 마세요."
+  - "[스타일 예시]를 참고하여 비슷하게 전문적이고 친절한 톤을 유지하세요."
+output_format: |
+  결과는 반드시 다음 두 개의 키를 가진 단일 JSON 객체로 반환해주세요:
+  - "creative_text": 독창적으로 생성된 원본 문장
+  - "pronunciation_text": 발음을 위해 한글로 모두 풀어쓴 문장
+  
+  예시:
+  {
+    "creative_text": "고객님의 CAR-T(카티) 치료비는 3대 질병 특약으로 AIG에서 보장됩니다.",
+    "pronunciation_text": "고객님의 카티 치료비는 삼대 질병 특약으로 에이아이지에서 보장됩니다."
+  }  
+input_template: |
+  style_examples:
+    - "{style_example}"
+  input:
+    keywords: "{keywords}"
