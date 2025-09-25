@@ -1,0 +1,18 @@
+{
+    "type": "object",
+    "properties": {
+        "creative_text": {
+            "type": "string",
+            "pattern": "^[0-9A-Za-z\\uAC00-\\uD7A3\\u1100-\\u11FF\\u3130-\\u318F\\uA960-\\uA97F\\uD7B0-\\uD7FF .,!?~()%·\\-/:;\\\"'…“”‘’]+$"
+        },
+        "pronunciation_text": {
+            "type": "string",
+            "pattern": "^[\\uAC00-\\uD7A3\\u1100-\\u11FF\\u3130-\\u318F\\uA960-\\uA97F\\uD7B0-\\uD7FF .,!?~()%·\\-…“”‘’]+$"
+        }
+    },
+    "required": [
+        "creative_text",
+        "pronunciation_text"
+    ],
+    "additionalProperties": false
+}

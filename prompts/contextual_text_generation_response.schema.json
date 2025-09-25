@@ -1,0 +1,29 @@
+{
+    "type": "array",
+    "items": {
+        "type": "object",
+        "properties": {
+            "type": {
+                "type": "string",
+                "enum": [
+                    "verbatim",
+                    "paraphrase"
+                ]
+            },
+            "content": {
+                "type": "string",
+                "pattern": "^[0-9A-Za-z\\uAC00-\\uD7A3\\u1100-\\u11FF\\u3130-\\u318F\\uA960-\\uA97F\\uD7B0-\\uD7FF .,!?~()%·\\-/:;\\\"'…“”‘’]+$"
+            },
+            "pron_text": {
+                "type": "string",
+                "pattern": "^[\\uAC00-\\uD7A3\\u1100-\\u11FF\\u3130-\\u318F\\uA960-\\uA97F\\uD7B0-\\uD7FF .,!?]+$"
+            }
+        },
+        "required": [
+            "type",
+            "content",
+            "pron_text"
+        ],
+        "additionalProperties": false
+    }
+}

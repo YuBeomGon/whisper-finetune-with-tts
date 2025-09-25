@@ -9,6 +9,22 @@ rules:
   - "규칙 3: 모든 단위 및 특수기호(예: %, 원)는 반드시 한글(예: 퍼센트, 원)로 변환되었는가?"
   - "규칙 4: 변환 과정에서 원래 문장의 의미나 내용이 전혀 손실되거나 변경되지 않았는가?"
 
+examples:
+  - input:
+      original_text: "월 보험료 35,000원으로 80% 보장됩니다."
+      pronunciation_text: "월 보험료 삼만 오천원으로 팔십퍼센트 보장됩니다."
+    output: "APPROVED"
+
+  - input:
+      original_text: "고객님의 보험 만료일은 2024년 5월 31일입니다."
+      pronunciation_text: "고객님의 보험 만료일은 이천사십년 오월 서른일일입니다." # <-- 규칙 2 위반: 날짜 변환 위반
+    output: "REJECTED"
+
+  - input:
+      original_text: "고객님의 보험만료일은 2024년 12월 31일입니다."
+      pronunciation_text: "고객님의 보험만료일은 이천이십사년 십이월 삼십일입니다." # <-- 규칙 1 위반: '31' 잘못 변환
+    output: "REJECTED"  
+
 output_format: |
   당신의 답변은 반드시 다음 단어 중 하나여야 합니다. 다른 어떤 설명도 추가하지 마세요.
   - "APPROVED": 모든 규칙을 완벽하게 만족하는 경우
