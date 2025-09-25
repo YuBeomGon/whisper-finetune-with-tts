@@ -32,6 +32,7 @@ VLLM_MODEL_NAME = os.getenv("VLLM_MODEL_NAME")
 DATABASE_URL = os.getenv("DATABASE_URL")
 DB_ENGINE = create_engine(DATABASE_URL)
 PROMPT_TEMPLATE_PATH = Path(__file__).resolve().parent.parent.parent / "prompts" / "text_generation.yaml"
+RESPONSE_SCHEMA_PATH = Path(__file__).resolve().parent.parent.parent / "prompts" / "text_generation_response.schema.json"
 
 # 생성할 문장 개수
 NUM_SENTENCES_TO_GENERATE = 600
@@ -59,7 +60,7 @@ def load_prompt_template(path):
     with open(path, 'r', encoding='utf-8') as f:
         return yaml.safe_load(f)
 
-def generate_sentence(prompt_template, selected_keywords, style_example):
+def generate_sentence(prompt_template, selected_keywords, style_example, guided_schema):
     full_prompt_parts = []
     for key, value in prompt_template.items():
         if key == 'input_template':
@@ -71,7 +72,12 @@ def generate_sentence(prompt_template, selected_keywords, style_example):
             full_prompt_parts.append(f"{key}: {value}")
     final_prompt = "\n\n".join(full_prompt_parts)
 
-    payload = { "model": VLLM_MODEL_NAME, "messages": [{"role": "user", "content": final_prompt}], "temperature": 0.8, "max_tokens": 256 }
+    payload = { "model": VLLM_MODEL_NAME, 
+                "messages": [{"role": "user", "content": final_prompt}], 
+                "temperature": 0.8, 
+                "max_tokens": 256,
+                "guided_json": guided_schema,
+                }
     
     try:
         response = requests.post(VLLM_API_URL, json=payload, timeout=120)
@@ -158,6 +164,8 @@ def contains_unwanted_chars(text: str) -> bool:
 def main():
     # 1. DB에서 필요한 데이터 로드
     prompt_template = load_prompt_template(PROMPT_TEMPLATE_PATH)
+    with open(RESPONSE_SCHEMA_PATH, 'r', encoding='utf-8') as f:
+        guided_schema = json.load(f)
     keywords_list = load_keywords_from_db(DB_ENGINE)
     style_examples_list = load_style_examples_from_db(DB_ENGINE)
     
@@ -175,7 +183,7 @@ def main():
         selected_example_id, selected_example_content = random.choice(style_examples_list)
         
         # 3. LLM으로 문장 생성
-        generated_json = generate_sentence(prompt_template, selected_keywords, selected_example_content)
+        generated_json = generate_sentence(prompt_template, selected_keywords, selected_example_content, guided_schema)
         
         if i % 10 == 0:
             print(f"INFO: {i}번째 문장 생성 완료: {generated_json}")

@@ -31,6 +31,7 @@ VLLM_MODEL_NAME = os.getenv("VLLM_MODEL_NAME")
 DATABASE_URL = os.getenv("DATABASE_URL")
 DB_ENGINE = create_engine(DATABASE_URL)
 PROMPT_TEMPLATE_PATH = Path(__file__).resolve().parent.parent.parent / "prompts" / "contextual_text_generation.yaml"
+RESPONSE_SCHEMA_PATH = Path(__file__).resolve().parent.parent.parent / "prompts" / "contextual_text_generation_response.schema.json"
 
 NUM_SAMPLES_TO_GENERATE = 20000 # 총 생성할 샘플 수
 BATCH_SIZE = 100 # 배치 저장 단위
@@ -52,8 +53,15 @@ def generate_variants_from_llm(context_chunk: str, model_name: str, api_url: str
     with open(PROMPT_TEMPLATE_PATH, 'r', encoding='utf-8') as f:
         template_string = f.read()
     final_prompt = template_string.format(context_chunk=context_chunk)
+    with open(RESPONSE_SCHEMA_PATH, 'r', encoding='utf-8') as f:
+        guided_schema = json.load(f)
     
-    payload = {"model": model_name, "messages": [{"role": "user", "content": final_prompt}], "temperature": 0.7, "max_tokens": 1024}
+    payload = {"model": model_name, 
+                "messages": [{"role": "user", "content": final_prompt}], 
+                "temperature": 0.7, 
+                "max_tokens": 1024,
+                "guided_json": guided_schema,
+                }
     
     try:
         response = requests.post(api_url, json=payload, timeout=180)
