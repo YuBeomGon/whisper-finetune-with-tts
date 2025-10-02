@@ -15,7 +15,7 @@ from dotenv import load_dotenv
 from tqdm import tqdm
 
 # --- ⚙️ 설정 ---
-dotenv_path = Path(__file__).resolve().parent.parent.parent / "conf" / ".env"
+dotenv_path = Path(__file__).resolve().parent.parent.parent / "conf" / ".env.dev"
 load_dotenv(dotenv_path=dotenv_path)
 
 DATABASE_URL = os.getenv("DATABASE_URL")

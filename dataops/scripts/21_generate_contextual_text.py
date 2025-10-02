@@ -23,7 +23,7 @@ from dotenv import load_dotenv
 from tqdm import tqdm
 
 # --- ⚙️ 1. 설정 및 초기화 ---
-dotenv_path = Path(__file__).resolve().parent.parent.parent / "conf" / ".env"
+dotenv_path = Path(__file__).resolve().parent.parent.parent / "conf" / ".env.dev"
 load_dotenv(dotenv_path=dotenv_path)
 
 VLLM_API_URL = os.getenv("VLLM_API_URL")

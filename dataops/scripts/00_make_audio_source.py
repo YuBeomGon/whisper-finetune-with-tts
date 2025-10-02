@@ -33,7 +33,7 @@ from datasets import load_dataset, concatenate_datasets
 # ======================================================================================
 
 # .env 파일에서 환경변수 로드
-dotenv_path = Path(__file__).resolve().parent.parent.parent / "conf" / ".env"
+dotenv_path = Path(__file__).resolve().parent.parent.parent / "conf" / ".env.dev"
 load_dotenv(dotenv_path=dotenv_path)
 
 # --- MinIO (S3) 설정 ---

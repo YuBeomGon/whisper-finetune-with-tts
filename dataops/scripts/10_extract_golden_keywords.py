@@ -24,7 +24,7 @@ from tqdm import tqdm
 
 # .env 파일에서 환경변수 로드
 try:
-    dotenv_path = Path(__file__).resolve().parent.parent.parent / "conf" / ".env"
+    dotenv_path = Path(__file__).resolve().parent.parent.parent / "conf" / ".env.dev"
     load_dotenv(dotenv_path=dotenv_path)
     print("✅ .env 파일 로드 성공")
 except Exception as e:

@@ -17,7 +17,7 @@ from faster_whisper import WhisperModel
 
 # --- ⚙️ 설정 ---
 # `conf/.env` 파일 경로를 정확히 지정
-dotenv_path = os.path.join(os.path.dirname(__file__), '..', '..', 'conf', '.env')
+dotenv_path = os.path.join(os.path.dirname(__file__), '..', '..', 'conf', '.env.dev')
 load_dotenv(dotenv_path=dotenv_path)
 
 

@@ -20,7 +20,7 @@ from sqlalchemy import create_engine
 
 # --- 경로 및 설정 ---
 # .env 파일 경로 지정
-dotenv_path = Path(__file__).resolve().parent.parent.parent / "conf" / ".env"
+dotenv_path = Path(__file__).resolve().parent.parent.parent / "conf" / ".env.dev"
 load_dotenv(dotenv_path=dotenv_path)
 
 # DB 접속 정보
