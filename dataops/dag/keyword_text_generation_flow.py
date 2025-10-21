@@ -16,7 +16,7 @@ from tqdm import tqdm
 from typing import List, Dict, Any, Tuple
 
 # --- ⚙️ 1. 설정 및 초기화 ---
-dotenv_path = Path(__file__).resolve().parent.parent.parent / "conf" / ".env"
+dotenv_path = Path(__file__).resolve().parent.parent.parent / "conf" / ".env.dev"
 load_dotenv(dotenv_path=dotenv_path)
 
 VLLM_API_URL = os.getenv("VLLM_API_URL")
@@ -25,14 +25,13 @@ DATABASE_URL = os.getenv("DATABASE_URL")
 PROMPT_TEMPLATE_PATH = Path(__file__).resolve().parent.parent.parent / "prompts" / "text_generation.yaml"
 RESPONSE_SCHEMA_PATH = Path(__file__).resolve().parent.parent.parent / "prompts" / "text_generation_response.schema.json"
 TARGET_TABLE_NAME = "generated_texts"
-BATCH_SIZE = 200
 
 from prefect import flow, task
 from prefect.cache_policies import NO_CACHE
 
 
 # --- 헬퍼 함수 (Task가 아닌 일반 함수) ---
-def generate_sentence(prompt_template, selected_keywords, style_example, guided_schema):
+def generate_sentence(prompt_template, selected_keywords, style_example, guided_schema, cfg):
     full_prompt_parts = []
     for key, value in prompt_template.items():
         if key == 'input_template':
@@ -46,8 +45,8 @@ def generate_sentence(prompt_template, selected_keywords, style_example, guided_
 
     payload = { "model": VLLM_MODEL_NAME, 
                 "messages": [{"role": "user", "content": final_prompt}], 
-                "temperature": 0.8, 
-                "max_tokens": 1024,
+                "temperature": cfg.get('temperature', 0.8), 
+                "max_tokens": cfg.get('max_tokens', 1024),
                 # "guided_json": guided_schema,
                 }
     
@@ -149,7 +148,7 @@ def load_style_examples_task(db_url: str) -> List[Tuple[int, str]]:
 def generate_and_verify_task(
     keywords: List[str], 
     examples: List[Tuple[int, str]], 
-    num_to_generate: int
+    cfg: dict
 ) -> List[Dict[str, Any]]:
     """텍스트를 생성하고, 배치 단위로 QC 및 DB 저장을 수행합니다."""
     
@@ -159,13 +158,15 @@ def generate_and_verify_task(
         guided_schema = json.load(f)
     records_to_insert = []
     
+    num_to_generate = cfg.get('num_samples', 200)
+    
     for _ in tqdm(range(num_to_generate), desc="Generating & Verifying sentences"):
         # num_keywords = random.randint(1, 2)
         num_keywords = 1 if random.random() < 0.75 else 2
         selected_keywords = random.sample(keywords, k=min(num_keywords, len(keywords)))
         selected_example_id, selected_example_content = random.choice(examples)
         
-        generated_json = generate_sentence(prompt_template, selected_keywords, selected_example_content, guided_schema)
+        generated_json = generate_sentence(prompt_template, selected_keywords, selected_example_content, guided_schema, cfg)
         
         if generated_json:
             creative_sentence = generated_json.get('creative_text')
@@ -183,7 +184,7 @@ def generate_and_verify_task(
                 })
 
         # BATCH_SIZE에 도달하면 DB에 저장하고 리스트를 비웁니다.
-        if len(records_to_insert) >= BATCH_SIZE:
+        if len(records_to_insert) >= cfg.get('batch_size', 100):
             save_batch_to_db(records_to_insert, create_engine(DATABASE_URL), TARGET_TABLE_NAME)
             records_to_insert = []
     
@@ -200,7 +201,7 @@ def generate_and_verify_task(
 # @flow 데코레이터는 이 함수가 '코스 요리 계획서'임을 알려줍니다.    
 
 @flow(name="Keyword-Based Text Generation Pipeline")
-def keyword_text_generation_flow(num_sentences_to_generate: int = 600):
+def keyword_text_generation_flow(cfg: dict):
     print("🚀 Flow 시작: 키워드 기반 텍스트 생성 파이프라인")
     
     # DB URL을 각 Task에 명시적으로 전달
@@ -208,7 +209,7 @@ def keyword_text_generation_flow(num_sentences_to_generate: int = 600):
     examples = load_style_examples_task(DATABASE_URL)
     
     # generate_and_verify_task는 내부적으로 DB 저장을 수행하므로 별도의 save task가 필요 없음
-    generate_and_verify_task(keywords, examples, num_sentences_to_generate)
+    generate_and_verify_task(keywords, examples, cfg)
     
     print("🏁 Flow 종료.")
 

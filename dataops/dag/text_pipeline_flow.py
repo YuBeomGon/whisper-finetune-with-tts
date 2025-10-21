@@ -38,8 +38,18 @@ def text_pipeline_flow(
     # --- 1단계: 2종류의 텍스트 생성 Flow 실행 ---
     print("\n[단계 1/2] 텍스트 생성 Flow들을 시작합니다...")
     # .wait()를 호출하여 해당 subflow가 끝날 때까지 기다립니다.
-    keyword_text_generation_flow(num_sentences_to_generate=num_keyword_samples)
-    contextual_text_generation_flow(num_samples=num_contextual_samples)
+    
+    # make defalut cfg for test
+    cfg = {
+        "num_samples": 100,
+        "batch_size": 100,
+        "temperature": 0.8,
+        "max_tokens": 1024
+    }
+    
+    keyword_text_generation_flow(cfg)
+    contextual_text_generation_flow(cfg)
+    correction_text_generation_flow(cfg)
     print("✅ 모든 텍스트 생성 완료.")
 
     # --- 2단계: 텍스트 검증 Flow 실행 ---
@@ -47,6 +57,7 @@ def text_pipeline_flow(
     # 키워드 기반 생성 텍스트 검증
     text_verification_flow(table_name="generated_texts")
     text_verification_flow(table_name="contextual_generated_texts")
+    text_verification_flow(table_name="corrected_generated_texts")
     print("✅ 모든 텍스트 검증 완료.")
     
     print("\n🏁 MASTER FLOW: 전체 텍스트 파이프라인 성공적으로 종료")

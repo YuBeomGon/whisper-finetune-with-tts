@@ -12,7 +12,7 @@ from prefect.cache_policies import NO_CACHE
 from typing import List, Dict, Any, Tuple
 
 # --- ⚙️ 설정 ---
-dotenv_path = Path(__file__).resolve().parent.parent.parent / "conf" / ".env"
+dotenv_path = Path(__file__).resolve().parent.parent.parent / "conf" / ".env.dev"
 load_dotenv(dotenv_path=dotenv_path)
 VLLM_API_URL = os.getenv("VLLM_API_URL")
 VLLM_MODEL_NAME = os.getenv("VLLM_MODEL_NAME")
@@ -21,7 +21,6 @@ PROMPT_TEMPLATE_PATH = Path(__file__).resolve().parent.parent.parent / "prompts"
 RESPONSE_SCHEMA_PATH = Path(__file__).resolve().parent.parent.parent / "prompts" / "contextual_text_generation_response.schema.json"
 
 TARGET_TABLE_NAME = "contextual_generated_texts"
-BATCH_SIZE = 100
 
 # --- 💧 Tasks ---
 
@@ -34,7 +33,8 @@ def load_documents_task(db_url: str) -> List[Tuple[int, str]]:
     return list(df.itertuples(index=False, name=None))
 
 @task(name="Generate Contextual Text Batch", retries=2, retry_delay_seconds=10)
-def generate_contextual_text_task(documents: List[Tuple[int, str]], num_to_generate: int):
+def generate_contextual_text_task(documents: List[Tuple[int, str]], cfg: dict):
+    num_to_generate = cfg.get('num_samples', 200)
     print(f"INFO: 총 {num_to_generate}개의 샘플 생성을 시작합니다.")
     
     with open(PROMPT_TEMPLATE_PATH, 'r', encoding='utf-8') as f:
@@ -67,8 +67,8 @@ def generate_contextual_text_task(documents: List[Tuple[int, str]], num_to_gener
         final_prompt = template_string.format(context_chunk=context_chunk)
         payload = {"model": VLLM_MODEL_NAME, 
                     "messages": [{"role": "user", "content": final_prompt}], 
-                    "temperature": 0.8, 
-                    "max_tokens": 1024,
+                    "temperature": cfg.get('temperature', 0.8), 
+                    "max_tokens": cfg.get('max_tokens', 1024),
                     # "guided_json": guided_schema,
                     }
         
@@ -89,7 +89,7 @@ def generate_contextual_text_task(documents: List[Tuple[int, str]], num_to_gener
         except Exception as e:
             print(f"WARN: API 호출/파싱 에러. 건너뜁니다. 에러: {e}")
 
-        if len(records_to_insert) >= BATCH_SIZE * 3:
+        if len(records_to_insert) >= cfg.get('batch_size', 100) * 3:
             save_batch_to_db(records_to_insert, create_engine(DATABASE_URL), TARGET_TABLE_NAME)
             records_to_insert = []
 
@@ -108,10 +108,10 @@ def save_batch_to_db(records: list, engine, table_name: str):
 
 # --- 🌊 Flow ---
 @flow(name="Contextual Text Generation")
-def contextual_text_generation_flow(num_samples: int = 5000):
+def contextual_text_generation_flow(cfg: dict):
     print("🚀 Flow 시작: 문맥 기반 텍스트 생성")
     documents = load_documents_task(DATABASE_URL)
-    generate_contextual_text_task(documents, num_samples)
+    generate_contextual_text_task(documents, cfg)
     print("🏁 Flow 종료.")
 
 if __name__ == "__main__":

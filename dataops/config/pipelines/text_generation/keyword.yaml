@@ -1,0 +1,6 @@
+# dataops/config/pipelines/text_generation/keyword.yaml
+temperature: 0.9
+max_tokens: 1024
+batch_size: 100
+num_samples: 10000
+

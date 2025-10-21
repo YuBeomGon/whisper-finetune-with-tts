@@ -1,7 +1,7 @@
 #!/bin/bash
 
 # 사용할 GPU를 0번, 1번으로 지정합니다.
-export CUDA_VISIBLE_DEVICES=0,1,2,3
+export CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7
 
 # echo "Starting vLLM for Qwen-2.5-72B on GPUs 0,1 with Tensor Parallelism..."
 
@@ -22,7 +22,17 @@ export CUDA_VISIBLE_DEVICES=0,1,2,3
 python -m vllm.entrypoints.openai.api_server \
     --model "Qwen/Qwen2.5-72B-Instruct" \
     --dtype bfloat16 \
-    --tensor-parallel-size 4 \
+    --tensor-parallel-size 8 \
     --max-model-len 32768 \
     --host "0.0.0.0" \
     --port 27150
+
+# python -m vllm.entrypoints.openai.api_server \
+#     --model "Qwen/Qwen3-Next-80B-A3B-Instruct" \
+#     --dtype bfloat16 \
+#     --tensor-parallel-size 8 \
+#     --max-model-len 32768 \
+#     --host "0.0.0.0" \
+#     --gpu-memory-utilization 0.90 \
+#     --cpu-offload-gb 40 \
+#     --port 27150

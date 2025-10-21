@@ -1,0 +1,44 @@
+# # dataops/config/pipelines/text_generation.yaml
+
+# # -----------------------------------------------
+# # --- 모든 텍스트 생성 파이프라인이 공유하는 기본값 ---
+# # -----------------------------------------------
+# defaults:
+#   temperature: 0.8
+#   max_tokens: 512    # 기본 최대 토큰 길이
+#   batch_size: 100
+
+# # -----------------------------------------------
+# # --- 키워드 기반 생성 (20_...) ---
+# # -----------------------------------------------
+# keyword:
+#   num_samples: 200
+#   target_table: "generated_texts"
+#   # max_tokens를 256으로 오버라이드 (기본값 덮어쓰기)
+#   max_tokens: 1024
+#   response_schema_path: "schemas/text_generation_response.schema.json"
+
+
+# # -----------------------------------------------
+# # --- 문맥 기반 생성 (21_...) ---
+# # -----------------------------------------------
+
+# contextual:
+#   num_samples: 200
+#   max_tokens: 1024
+#   min_line_length: 20
+#   target_table: "contextual_generated_texts"
+#   response_schema_path: "schemas/contextual_generation_response.schema.json"
+#   # temperature, batch_size 등은 defaults 값 사용
+
+
+# # -----------------------------------------------
+# # --- 오류 교정 기반 생성 (correction_...) ---
+# # -----------------------------------------------
+# correction:
+#   num_samples: 5000
+#   max_tokens: 1024
+#   source_table: "stt_error_dictionary"
+#   target_table: "corrected_transcripts"
+#   response_schema_path: "schemas/text_generation_response.schema.json"
+#   # temperature, batch_size 등은 defaults 값 사용

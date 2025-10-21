@@ -51,7 +51,7 @@ except Exception as e:
     CosyVoice2 = None
 
 # --- ⚙️ 설정 ---
-dotenv_path = Path(__file__).resolve().parent.parent.parent / "conf" / ".env"
+dotenv_path = Path(__file__).resolve().parent.parent.parent / "conf" / ".env.dev"
 load_dotenv(dotenv_path=dotenv_path)
 
 MINIO_ENDPOINT_URL   = os.getenv("MINIO_ENDPOINT_URL")
@@ -222,7 +222,7 @@ def fetch_approved_texts_task(db_url: str, table_name: str, batch_size: int) -> 
     WITH target_rows AS ( 
     SELECT {pk_column}
     FROM {table_name}
-    WHERE verification_status='approved' AND status='pending_tts'
+    WHERE status='pending_tts'
     ORDER BY {pk_column}
     LIMIT {batch_size}
     FOR UPDATE SKIP LOCKED
@@ -506,10 +506,10 @@ def audio_pipeline_orchestrator(source_table: str, batch_size: int = 100, n_runs
 # -------------------- Entrypoint --------------------
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("--table", nargs="+", default=["generated_texts"])
+    parser.add_argument("--table", nargs="+", default=["corrected_generated_texts"])
     parser.add_argument("--batch", type=int, default=32)
     parser.add_argument("--max-retries", type=int, default=MAX_RETRIES)
-    parser.add_argument("--n-runs", type=int, default=2)
+    parser.add_argument("--n-runs", type=int, default=9999)
     args = parser.parse_args()
 
     # 환경 재설정(옵션)

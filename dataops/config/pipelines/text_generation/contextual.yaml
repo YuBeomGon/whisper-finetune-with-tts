@@ -1,0 +1,7 @@
+# dataops/config/pipelines/text_generation/contextual.yaml
+temperature: 0.9
+max_tokens: 1024
+batch_size: 100
+min_line_length: 20
+num_samples: 100000
+

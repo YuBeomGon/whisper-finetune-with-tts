@@ -1,0 +1,9 @@
+# '오류 교정' 텍스트 생성 파이프라인을 위한 설정
+num_samples: 10000        # stt_error_dictionary의 각 문장에 대해 몇 번씩 생성할지
+batch_size: 100          # DB에 저장할 때 사용할 배치 크기
+temperature: 0.9          # LLM 생성 시 창의성 정도
+max_tokens: 512           # LLM이 생성할 최대 토큰 길이
+
+# 사용할 소스 및 타겟 테이블 정보
+source_table: "stt_error_dictionary"
+target_table: "corrected_generated_texts"
