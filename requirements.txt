@@ -5,6 +5,8 @@ datasets
 pandas
 soundfile
 tqdm
+scikit-learn
+librosa
 
 # --- Cloud & DB ---
 boto3
@@ -16,7 +18,10 @@ openpyxl
 prefect
 faster_whisper
 jiwer
+accelerate
 
 # --- ML/Training (나중에 사용할 라이브러리) ---
-# transformers
-# torch
+torch
+torchaudio
+transformers
+peft
