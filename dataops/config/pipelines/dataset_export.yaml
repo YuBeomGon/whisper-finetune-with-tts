@@ -1,0 +1,15 @@
+# Default thresholds for dataset export (train_utterances → Hugging Face Dataset)
+cer_threshold: 0.08
+min_duration: 1.5
+max_duration: 28.0
+min_text_length: 5
+max_text_length: 224
+require_approved: true
+tables:
+  source:
+    - generated_texts
+    - corrected_generated_texts
+    - contextual_generated_texts
+splits:
+  val_ratio: 0.05
+  test_ratio: 0.05
