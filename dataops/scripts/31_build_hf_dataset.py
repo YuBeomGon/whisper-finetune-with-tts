@@ -109,6 +109,7 @@ def fetch_records_for_table(engine, table_name: str) -> pd.DataFrame:
             tu.audio_uri,
             tu.original_text,
             tu.normalized_text,
+            tu.
             tu.cer,
             tu.duration_sec,
             tu.sample_rate,
@@ -161,6 +162,7 @@ def prepare_records(df: pd.DataFrame, dataset_tag: str) -> List[Dict]:
         "audio_uri",
         "normalized_text",
         "original_text",
+        "stt_result_aligned",
         "cer",
         "duration_sec",
         "sample_rate",
