@@ -27,7 +27,7 @@ from training.audio_utils import AudioFeatureExtractor, S3Credentials
 from training.data_utils import load_dataset, prepare_datasets
 from training.lora_utils import (
     DataCollatorSpeechSeq2SeqWithPadding,
-    add_lora_to_decoder_self_attn,
+    add_lora_to_decoder,          # ← 변경
     freeze_whisper_for_text_only_lora,
     sanitize_model_forward,
 )
@@ -249,15 +249,36 @@ def main() -> None:
         torch_dtype=torch_dtype,
         low_cpu_mem_usage=True,
     )
+    
+    # --- LoRA 주입 대상 선택 (YAML: lora.targets) ---
+    targets_cfg = (lora_cfg or {}).get("targets", {}) or {}
+    targets = {
+        "self_attn_qkv": bool(targets_cfg.get("self_attn_qkv", True)),
+        "self_attn_out": bool(targets_cfg.get("self_attn_out", True)),
+        "cross_attn_qkv": bool(targets_cfg.get("cross_attn_qkv", True)),
+        "cross_attn_out": bool(targets_cfg.get("cross_attn_out", True)),
+        "mlp": bool(targets_cfg.get("mlp", False)),
+    }    
 
-    model = add_lora_to_decoder_self_attn(
+    # --- LoRA 부착 ---
+    model = add_lora_to_decoder(
         model,
         r=resolve(args.lora_r, lora_cfg, "r", default=8),
         alpha=resolve(args.lora_alpha, lora_cfg, "alpha", default=16),
         dropout=resolve(args.lora_dropout, lora_cfg, "dropout", default=0.1),
+        targets=targets,
     )
+    
+    # --- LayerNorm 학습 정책 (우선순위: CLI --ln-policy > lora.ln_train_policy > model.ln_policy) ---
+    ln_policy_from_cli = args.ln_policy
+    ln_policy_from_lora = (lora_cfg or {}).get("ln_train_policy", None)
+    ln_policy_from_model = model_cfg.get("ln_policy", "all")
+    ln_policy = ln_policy_from_cli if ln_policy_from_cli is not None else (ln_policy_from_lora or ln_policy_from_model)
+        
     freeze_whisper_for_text_only_lora(model, ln_policy=ln_policy)
     model = sanitize_model_forward(model)
+    
+    print(model)
 
     trainable_params = [
         (name, param.numel())

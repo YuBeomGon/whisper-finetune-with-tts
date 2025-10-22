@@ -8,8 +8,20 @@ lora:
   alpha: 16
   dropout: 0.1
 
+  # 어떤 선형층에 LoRA를 붙일지 선택
+  targets:
+    self_attn_qkv: true
+    self_attn_out: true
+    cross_attn_qkv: true
+    cross_attn_out: true
+    mlp: true
+
+  # LayerNorm 학습 정책 (LoRA 대상 아님, 학습/동결만 제어)
+  # one of: none | final | cross | final+cross | all
+  ln_train_policy: all  
+
 data:
-  dataset_dir: data/processed/datasets/20240915_v1
+  dataset_dir: data/processed/datasets/20251022_v1
   manifest: null
   decoder_prompt:
     language: ko
