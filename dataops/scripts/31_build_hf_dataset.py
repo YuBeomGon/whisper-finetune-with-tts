@@ -109,7 +109,7 @@ def fetch_records_for_table(engine, table_name: str) -> pd.DataFrame:
             tu.audio_uri,
             tu.original_text,
             tu.normalized_text,
-            tu.
+            tu.stt_result_aligned,
             tu.cer,
             tu.duration_sec,
             tu.sample_rate,
@@ -118,7 +118,7 @@ def fetch_records_for_table(engine, table_name: str) -> pd.DataFrame:
             src.verification_status
         FROM train_utterances AS tu
         JOIN {table_name} AS src
-          ON src.generated_id = tu.source_id
+        ON src.generated_id = tu.source_id
         WHERE tu.source_table = :table_name
         """
     )
@@ -171,7 +171,8 @@ def prepare_records(df: pd.DataFrame, dataset_tag: str) -> List[Dict]:
         "verification_status",
     ]
     df = df[fields]
-    df = df.rename(columns={"normalized_text": "text"})
+
+    df = df.rename(columns={"original_text": "text"})
     return df.to_dict("records")
 
 
