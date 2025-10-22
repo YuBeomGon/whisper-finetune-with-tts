@@ -81,12 +81,54 @@ python -m dataops.scripts.31_build_hf_dataset --dataset-tag 20251022_v1 --output
 | `dataset_tag` | 실행 식별자 |
 | `source_table` / `source_id` | 원본 텍스트 출처 테이블과 ID |
 | `audio_uri` | MinIO 또는 로컬 오디오 경로 |
-| `text` | 학습에 사용할 문장. **`original_text`를 그대로 사용**하여 숫자/영문을 보존합니다. |
-| `original_text`, `normalized_text` | 참고용 (normalized_text는 TTS용 한글화 버전) |
-| `stt_result_aligned` | `<|start|> … <|end|>` 타임스탬프 라벨 (다수 세그먼트 가능) |
+| `text` | 학습에 사용할 원문 문장(숫자·영문·기호 그대로 유지). |
+| `original_text`, `normalized_text` | 참고용 (normalized_text는 TTS용 한글화 버전). |
+| `stt_result_aligned` | Whisper Large-v3 Turbo로 추론한 타임 토큰 포함 라벨. |
 | `cer`, `duration_sec`, `sample_rate`, `speaker_id`, `batch`, `verification_status` | 메타데이터 |
 
-※ `prepare_records()`에서 `original_text → text`로 rename 하였으니, downstream 학습 로직은 `batch["text"]`만 읽으면 됩니다.
+타임스탬프 라벨 예시:
+
+```
+<|0.00|>대리인 지정을 원하시면 고객님의 동의하에 신뢰할 수 있는 분을 선택하실 수 있습니다.<|6.72|>
+<|0.00|>고객님의 개인정보 제공에 대한 보미를 거부하실 권리가 있으며<|4.26|><|4.26|>이에 따른 서비스 제한 사항에 대해 자세히 안내해 드릴 수 있습니다.<|8.54|>
+```
+
+※ `prepare_records()`에서 `original_text → text`로 rename 했으므로 downstream 코드는 `batch["text"]`만 사용하면 됩니다. 숫자/영문 표기가 보존된다는 점을 전제로 라벨 규칙이 적용됩니다.
+
+#### 라벨 생성 규칙 (timestamps vs no-timestamps)
+
+각 샘플은 다음 조건에 따라 두 가지 라벨 모드 중 하나로 학습에 사용됩니다.
+
+- **timestamps 모드**
+  - 조건: `stt_result_aligned`에 타임 토큰 쌍이 **정확히 1개** 있으며 그 쌍이 문장 앞/뒤에만 위치
+  - 라벨: `prompt(no_timestamps=False)` + `<|t_start|>` + `text` + `<|t_end|>` + `<|eot|>`
+  - 시간 토큰은 0.02 s 간격으로 양자화돼 토크나이즈됩니다.
+
+- **no-timestamps 모드**
+  - 조건: 위 조건을 만족하지 않는 모든 경우(중간 삽입, 다구간, 파싱 실패 등)
+  - 라벨: `prompt(no_timestamps=True)` + `text` + `<|eot|>`
+
+추가 참고
+- `text`는 항상 원문 필드를 사용합니다 (숫자/영문 보존).
+- timestamps 모드에서도 텍스트는 원문 그대로 사용합니다.
+- 시간 토큰이 음수, 역전(`end <= start`), 30초 초과 등 이상치일 경우 자동으로 no-timestamps 폴백됩니다.
+
+#### Augmentation 정책
+
+학습 시 두 단계 증강이 적용됩니다. 관련 구현은 `training/augment.py`에서 관리합니다.
+
+1. **Time-stretch (waveform)**
+   - 적용 확률: 기본 `p=0.2`
+   - 속도 범위: `rate ∈ [1.10, 1.35]` (빠르게만)
+   - 라벨 모드: timestamps/no-timestamps 모두 허용
+   - 처리 순서: 오디오 로드 → time-stretch → 16 kHz mono → 30 s pad_or_trim → 멜 스펙트로그램
+
+2. **SpecAugment (mel)**
+   - 항상 적용
+   - 파라미터 (기본값):
+     - `time_mask_param=40`, `num_time_masks=2`
+     - `freq_mask_param=15`, `num_freq_masks=2`
+   - time-mask는 활성(비패딩) 구간 내에서만 샘플링하여 무음 패딩에 마스킹이 걸리지 않도록 합니다.
 
 ### 2.2 Whisper LoRA 학습 (`training/train.py`)
 

@@ -31,6 +31,7 @@ from training.lora_utils import (
     freeze_whisper_for_text_only_lora,
     sanitize_model_forward,
 )
+from training.augment import Augmentor, AugmentConfig
 
 LOGGER = logging.getLogger("training.train")
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
@@ -197,6 +198,28 @@ def main() -> None:
     hf_train = maybe_select_subset(hf_train, max_train_samples)
     if hf_eval is not None:
         hf_eval = maybe_select_subset(hf_eval, max_eval_samples)
+        
+    # ----- Augmentor 구성 (data.augment 섹션) -----
+    aug_cfg_dict = (data_cfg or {}).get("augment", {}) or {}
+    augment_cfg = AugmentConfig(
+        timestretch_enabled=aug_cfg_dict.get("timestretch_enabled", True),
+        timestretch_p=aug_cfg_dict.get("timestretch_p", 0.2),
+        ts_min_rate=aug_cfg_dict.get("ts_min_rate", 1.10),
+        ts_max_rate=aug_cfg_dict.get("ts_max_rate", 1.35),
+        allow_on_timestamps=aug_cfg_dict.get("allow_on_timestamps", True),
+        specaugment_enabled=aug_cfg_dict.get("specaugment_enabled", True),
+        nt_time_mask_param=aug_cfg_dict.get("nt_time_mask_param", 40),
+        nt_num_time_masks=aug_cfg_dict.get("nt_num_time_masks", 2),
+        nt_freq_mask_param=aug_cfg_dict.get("nt_freq_mask_param", 15),
+        nt_num_freq_masks=aug_cfg_dict.get("nt_num_freq_masks", 2),
+        ts_time_mask_param=aug_cfg_dict.get("ts_time_mask_param", 20),
+        ts_num_time_masks=aug_cfg_dict.get("ts_num_time_masks", 1),
+        ts_freq_mask_param=aug_cfg_dict.get("ts_freq_mask_param", 10),
+        ts_num_freq_masks=aug_cfg_dict.get("ts_num_freq_masks", 1),
+        spec_active_only=aug_cfg_dict.get("spec_active_only", True),
+        seed=resolve(None, runtime_cfg, "seed", default=42),
+    )
+    train_augmentor = Augmentor(augment_cfg, for_train=True)        
 
     prepared = prepare_datasets(
         train_dataset=hf_train,
@@ -205,6 +228,7 @@ def main() -> None:
         audio_loader=audio_loader,
         text_priority=text_priority,
         decoder_prompt_kwargs=decoder_prompt_kwargs,
+        augmentor=train_augmentor,
     )
 
     train_dataset = prepared["train"]
