@@ -1,44 +1,16 @@
-## Dataset Export
+## Runbook (Link Hub)
 
-```
-python -m dataops.scripts.build_hf_dataset \
-  --dataset-tag 20240915_v1 \
-  --save-to-disk
-```
+이 문서는 상세 절차 대신 문서 허브 역할을 합니다. 아래 링크에서 각 주제의 최신 가이드를 확인하세요.
 
-## LoRA Training
+- 환경 준비: [SETUP.md](./SETUP.md)
+- 명령 모음(복붙): [COMMANDS.md](./COMMANDS.md)
+- 파이프라인 개요(Prefect): [PIPELINES.md](./PIPELINES.md)
+- 데이터 모델/수명주기: [DATA_MODEL.md](./DATA_MODEL.md)
+- Phase A – 데이터 준비: [PHASE_A.md](./PHASE_A.md)
+- Phase B – 학습/배포: [PHASE_B.md](./PHASE_B.md)
+- 문제 해결: [TROUBLESHOOTING.md](./TROUBLESHOOTING.md)
 
-```bash
-set -a && source conf/.env.dev && set +a
-accelerate launch -m training.train --config conf/training/whisper_lora.yaml
-```
+### 빠른 시작
+- 바로 실행이 필요하면: [COMMANDS.md](./COMMANDS.md)
 
-필요 시 `conf/training/whisper_lora.yaml`을 수정해 데이터셋 경로, 하이퍼파라미터, LoRA 설정 등을 조정한 뒤 실행하세요.
-
-## Merge & Convert Model
-```bash
-python -m scripts.merge_whisper_lora \
-  --base_model openai/whisper-large-v3-turbo \
-  --lora_path runs/whisper_lora_20251022/checkpoint-29516 \
-  --out_dir runs/whisper_lora_20251022/merged_whisper
-
-python -m scripts.convert_to_faster_whisper \
-  --hf_model_dir runs/whisper_lora_20251022/merged_whisper \
-  --ct2_out_dir runs/whisper_lora_20251022/merged_whisper_ct2 \
-  --quantization int8_float16 \
-  --force
-```
-
-## Transcribe Long Audio
-```bash
-python -m scripts.transcribe_long_audio \
-  --model_dir runs/whisper_lora_20251022/merged_whisper_ct2 \
-  --audio /path/to/your/audio.wav \
-  --device cuda \
-  --compute_type float16 \
-  --beam_size 5 \
-  --temperature 0.0 \
-  --vad \
-  --txt transcribe/whisper_lora_20251022/transcript.txt \
-  --srt transcribe/whisper_lora_20251022/transcript.srt
-```
+과거 RUNBOOK에 있던 명령과 절차는 위 문서들로 이동했습니다.
