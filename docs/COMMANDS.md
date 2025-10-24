@@ -105,6 +105,17 @@ python -m scripts.convert_to_faster_whisper \
 ```
 
 ### 긴 오디오 전사
+### Policy Sentences (one-off)
+```bash
+# 스키마 생성 (예시)
+psql -h localhost -p 27100 -U postgres -d postgres -f schema/019_create_policy_sentences.sql
+
+# 드라이런 (일부 파일/라인만): LLM 호출, DB 미삽입
+python -m dataops.scripts.23_build_policy_sentences --limit-files 1 --max-lines 200 --dry-run
+
+# 실제 삽입 (배치 크기 조절)
+python -m dataops.scripts.23_build_policy_sentences --batch-size 500
+```
 ```bash
 python -m scripts.transcribe_long_audio \
   --model_dir runs/whisper_lora_20251022/merged_whisper_ct2 \

@@ -14,6 +14,13 @@
 - Text Verification (legacy): `dataops/dag/text_verification_flow.py`
 - Audio Pipeline (wrapper): `dataops/flows/audio/audio_processing_flow.py` → `dag.audio_processing_flow`
 
+### Policy Sentences (one-off, text-only)
+- 목적: 약관 라인 전수로 키워드 커버리지 보강 (오디오는 보류)
+- 스크립트: `python -m dataops.scripts.23_build_policy_sentences [--limit-files N] [--max-lines M] [--batch-size 500] [--dry-run]`
+- 프롬프트: `prompts/policy_line_normalization.yaml` (LLM 분절 + pron_text 생성)
+- 스키마: `schema/019_create_policy_sentences.sql`
+- 흐름: official_scripts/*.txt → (15자 이상 라인) → LLM 분절 및 content/pron_text → exact content 중복 제거 → `policy_sentences`
+
 ### 입력/출력 및 상태 전이
 - 입력 테이블
   - documents → 텍스트 생성의 소스(공식 스크립트)

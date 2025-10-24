@@ -4,6 +4,7 @@
 - 공식 스크립트 적재: `python -m dataops.scripts.01_extract_excel_to_text`
 - 키워드 추출/빈도: `10_extract_golden_keywords`, `11_count_keywords_frequency`
 - 스타일 시드: `03_seed_style_examples`
+- 약관 라인 보강(텍스트 전용): `23_build_policy_sentences` (LLM 분절 + pron_text)
 
 ### 2) 텍스트 생성 (vLLM)
 - 키워드/문맥/교정: `python -m dataops.flows.text.text_pipeline_flow`
