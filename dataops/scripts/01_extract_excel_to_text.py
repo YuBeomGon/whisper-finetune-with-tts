@@ -1,52 +1,76 @@
-# dataops/scripts/01_extract_excel_to_text.py
-"""
-data/raw/ 폴더의 모든 엑셀 파일 텍스트를 추출합니다.
-1. data/processed/official_scripts/ 폴더에 개별 텍스트 파일로 저장
-2. PostgreSQL `utterances` 테이블에 내용 INSERT
-
-Usage:
-    # 프로젝트 루트(repo/)에서 실행
-    python -m dataops.scripts.01_extract_excel_to_text
-"""
 import pandas as pd
 import os
 import glob
 from tqdm import tqdm
 from pathlib import Path
 from dotenv import load_dotenv
+from sqlalchemy import create_engine, text # 'text' 추가
 
-# --- DB 라이브러리 추가 ---
-from sqlalchemy import create_engine
-
-# --- 경로 및 설정 ---
-# .env 파일 경로 지정
+# --- 경로 및 설정 (동일) ---
 dotenv_path = Path(__file__).resolve().parent.parent.parent / "conf" / ".env.dev"
 load_dotenv(dotenv_path=dotenv_path)
 
-# DB 접속 정보
 DATABASE_URL = os.getenv("DATABASE_URL")
 TARGET_TABLE_NAME = "documents"
 
-# 파일 경로
 RAW_DATA_DIR = "data/raw"
 OUTPUT_DIR = "data/processed/official_scripts"
 
+def get_existing_files_from_db(engine):
+    """DB의 'documents' 테이블에서 이미 처리된 'source_file' 목록을 가져옵니다."""
+    existing_files = set()
+    try:
+        with engine.connect() as connection:
+            # 테이블이 존재하지 않을 경우를 대비
+            if not engine.dialect.has_table(connection, TARGET_TABLE_NAME):
+                print(f"'{TARGET_TABLE_NAME}' 테이블이 존재하지 않아, 모든 파일을 새로 처리합니다.")
+                return existing_files
+                
+            result = connection.execute(text(f"SELECT DISTINCT source_file FROM {TARGET_TABLE_NAME}"))
+            for row in result:
+                existing_files.add(row[0])
+    except Exception as e:
+        print(f"DB에서 기존 파일 목록 조회 중 오류 발생: {e}")
+        # 오류 발생 시 안전하게 빈 목록 반환 (모든 파일을 다시 처리하게 될 수 있음)
+    return existing_files
+
 def extract_and_save_scripts():
-    """엑셀 파일 텍스트를 추출하여 로컬 파일과 DB에 모두 저장합니다."""
+    """엑셀 파일 텍스트를 추출하여 로컬 파일과 DB에 모두 저장합니다.
+       (중복 파일 제외 로직 추가)
+    """
     
     os.makedirs(OUTPUT_DIR, exist_ok=True)
-    excel_files = glob.glob(os.path.join(RAW_DATA_DIR, "*.xlsx"))
+    all_excel_files = glob.glob(os.path.join(RAW_DATA_DIR, "*.xlsx"))
     
-    if not excel_files:
+    if not all_excel_files:
         print(f"오류: '{RAW_DATA_DIR}' 폴더에 엑셀 파일이 없습니다.")
         return
 
-    print(f"총 {len(excel_files)}개의 엑셀 파일을 처리합니다.")
+    # --- ▼▼▼ 1. DB에 연결하고 이미 처리된 파일 목록 조회 ▼▼▼ ---
+    try:
+        db_engine = create_engine(DATABASE_URL)
+        processed_files = get_existing_files_from_db(db_engine)
+        print(f"DB에서 {len(processed_files)}개의 기처리 파일 목록을 확인했습니다.")
+    except Exception as e:
+        print(f"DB 연결 실패. 스크립트를 중단합니다. 오류: {e}")
+        return
+
+    # --- ▼▼▼ 2. 전체 파일 목록에서 기처리 파일 제외 ▼▼▼ ---
+    files_to_process = []
+    for f_path in all_excel_files:
+        base_filename = os.path.basename(f_path)
+        if base_filename not in processed_files:
+            files_to_process.append(f_path)
+        
+    if not files_to_process:
+        print(f"처리할 새로운 엑셀 파일이 없습니다. (총 {len(all_excel_files)}개 파일)")
+        return
+
+    print(f"총 {len(all_excel_files)}개 중 {len(files_to_process)}개의 신규 엑셀 파일을 처리합니다.")
     
-    # --- ▼▼▼ DB에 저장할 데이터를 담을 리스트 ▼▼▼ ---
     records_to_insert = []
 
-    for file_path in tqdm(excel_files, desc="Processing Excel files"):
+    for file_path in tqdm(files_to_process, desc="Processing new Excel files"):
         try:
             file_texts = []
             xls = pd.ExcelFile(file_path)
@@ -83,8 +107,7 @@ def extract_and_save_scripts():
         return
         
     try:
-        print(f"\n💾 {len(records_to_insert)}개의 레코드를 PostgreSQL '{TARGET_TABLE_NAME}' 테이블에 저장합니다...")
-        db_engine = create_engine(DATABASE_URL)
+        print(f"\n💾 {len(records_to_insert)}개의 신규 레코드를 PostgreSQL '{TARGET_TABLE_NAME}' 테이블에 저장합니다...")
         df_to_insert = pd.DataFrame(records_to_insert)
         
         with db_engine.connect() as connection:
