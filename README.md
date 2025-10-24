@@ -148,8 +148,30 @@ python -m dataops.scripts.31_build_hf_dataset --dataset-tag 20251022_v1 --output
 
 ### 2.3 후속 작업
 
-- `training/export_ct2.py`: LoRA weight와 Base 모델을 병합해 Hugging Face/CT2 포맷으로 내보냅니다.
-- `training/eval.py`: 학습 결과 검증/추가 분석에 활용할 수 있습니다.
+- `scripts/merge_whisper_lora.py`: HF Whisper + PEFT LoRA → 순정 HF 모델로 병합.
+  ```bash
+  python -m scripts.merge_whisper_lora \
+    --base_model openai/whisper-large-v3-turbo \
+    --lora_path runs/whisper_lora_20251022/checkpoint-29516 \
+    --out_dir out/whisper-large-v3-turbo-merged \
+    --dtype float16 --device cuda
+  ```
+- `scripts/convert_to_faster_whisper.py`: HF Whisper 모델을 CTranslate2(faster-whisper) 포맷으로 변환.
+  ```bash
+  python -m scripts.convert_to_faster_whisper \
+    --hf_model_dir out/whisper-large-v3-turbo-merged \
+    --ct2_out_dir out/whisper-large-v3-turbo-ct2 \
+    --quantization int8_float16 --force
+  ```
+- `scripts/transcribe_long_audio.py`: CTranslate2(faster-whisper) 모델로 긴 오디오 전사.
+  ```bash
+  python -m scripts.transcribe_long_audio \
+    --model_dir out/whisper-large-v3-turbo-ct2 \
+    --audio /path/to/audio.wav \
+    --device cuda --compute_type float16 \
+    --language ko --beam_size 5 --temperature 0.0 --vad \
+    --txt out/transcript.txt --srt out/transcript.srt
+  ```
 
 ---
 
@@ -166,6 +188,10 @@ tts-pipe/
 ├─ services/                  # vLLM 실행 관련 (예: docker-compose)
 ├─ data/processed/datasets/   # build_hf_dataset 출력 (save_to_disk)
 └─ runs/                      # LoRA 학습 결과 (output_dir)
+│
+├─ scripts/                   # 모델 배포/변환/추론 유틸
+├─ inference/                 # 추론 파이프라인 (추가 공통 유틸)
+
 ```
 
 ---

@@ -166,7 +166,10 @@ class WhisperDataset:
 
         # 4) 라벨 구성
         text = self._select_text(example)
-        text_ids = self.processor.tokenizer(text, add_special_tokens=False).input_ids
+        
+        # 5) 맨 앞에 공백 추가
+        text_norm = (" " + text.lstrip()) if isinstance(text, str) else " "
+        text_ids = self.processor.tokenizer(text_norm, add_special_tokens=False).input_ids
         eot_id = getattr(self.processor.tokenizer, "eot", None)
         if not isinstance(eot_id, int):
             eot_id = getattr(self.processor.tokenizer, "eos_token_id", None)

@@ -69,5 +69,5 @@ train:
 
 runtime:
   seed: 42
-  output_dir: runs/whisper_lora_20240915
+  output_dir: runs/whisper_lora_20251022
 

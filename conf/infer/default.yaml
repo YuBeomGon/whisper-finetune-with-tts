@@ -1,0 +1,41 @@
+# Default inference settings (CT2 / faster-whisper)
+
+runtime:
+  device: cuda
+  compute_type: float16
+
+asr:
+  language: ko
+  task: transcribe
+  initial_prompt: >
+    이 내용은 보험 상담 전화 통화입니다. 주요 보험 용어는 AIG 손해보험, 보험료, 보험금, 보장개시일, 면책기간, 약관, 특약 등입니다.
+
+  beam_size: 10
+  best_of: 10
+  patience: 1.0
+  length_penalty: 1.0
+  repetition_penalty: 1.05
+  no_repeat_ngram_size: 5
+  temperature: 0.0
+  suppress_blank: true
+  compression_ratio_threshold: 2.2
+  log_prob_threshold: -1.0
+  no_speech_threshold: 0.6
+  condition_on_previous_text: false
+  word_timestamps: true
+  chunk_length: 30
+  prepend_punctuations: "\"'?¿([{-"
+  append_punctuations: "\"'.。,，!！?？:：\")]}、"
+
+vad:
+  enabled: true
+  threshold: 0.5
+  min_speech_ms: 400
+  max_speech_s: null   # null 이면 무제한
+  min_silence_ms: 1000
+  speech_pad_ms: 400
+
+output:
+  # 파일명 접두사 자동 판단: model_dir에 'deepdml' 포함시 deepdml, 아니면 tune
+  make_prefix_from_model_dir: true
+  # 확장: 추가 writer가 필요하면 txt/srt 외에도 vtt/tsv/json을 향후 확장
