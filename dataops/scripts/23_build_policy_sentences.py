@@ -46,6 +46,13 @@ PROMPT_PATH = TTS_ROOT / "prompts" / "policy_line_normalization.yaml"
 _ALLOWED_PUNCT = set([".", ",", "?", "!"])  # 허용 구두점
 _SANITIZE_RE = re.compile(r"[^0-9A-Za-z가-힣\s\.,!?]")
 
+def canonical_compare_key(s: str) -> str:
+    """공백과 구두점(.,!?)을 제거한 비교 키. 의미 중복 판정에 사용(옵션)."""
+    if not isinstance(s, str):
+        return ""
+    t = re.sub(r"[\s\.,!?]", "", s)
+    return t
+
 def sanitize_text(s: str) -> str:
     """허용 문자만 남기고 나머지 기호 제거. 허용: 한글/영문/숫자/공백/.,!?"""
     if not isinstance(s, str):
@@ -167,6 +174,7 @@ def main():
     print(f"INFO: candidate lines: {len(lines)}")
 
     seen: Set[str] = set()
+    seen_canonical: Set[str] = set()
     buffer: List[Dict[str, Any]] = []
     total_inserted = 0
     engine = create_engine(DATABASE_URL) if not args.dry_run else None
@@ -181,9 +189,12 @@ def main():
         for pr in pairs:
             content = pr["content"]
             pron = pr["pron_text"]
-            if content in seen:
+            # dedupe by pron_text (exact + canonical)
+            key = canonical_compare_key(pron)
+            if pron in seen or key in seen_canonical:
                 continue
-            seen.add(content)
+            seen.add(pron)
+            seen_canonical.add(key)
             buffer.append({
                 "source_file": source_file,
                 "source_line_no": line_no,
