@@ -34,8 +34,8 @@ def parse_args():
     p.add_argument("--task", type=str, default="transcribe", choices=["transcribe", "translate"])
     p.add_argument("--initial_prompt", type=str,
                    default="이 내용은 보험 상담 전화 통화입니다. 주요 보험 용어는 AIG 손해보험, 보험료, 보험금, 보장개시일, 면책기간, 약관, 특약 등입니다.")
-    p.add_argument("--beam_size", type=int, default=10)
-    p.add_argument("--best_of", type=int, default=10)
+    p.add_argument("--beam_size", type=int, default=5)
+    p.add_argument("--best_of", type=int, default=5)
     p.add_argument("--patience", type=float, default=1.0)
     p.add_argument("--length_penalty", type=float, default=1.0)
     p.add_argument("--repetition_penalty", type=float, default=1.05)

@@ -10,6 +10,7 @@ tables:
     - generated_texts
     - corrected_generated_texts
     - contextual_generated_texts
+    - policy_sentences
 splits:
   val_ratio: 0.05
   test_ratio: 0.05

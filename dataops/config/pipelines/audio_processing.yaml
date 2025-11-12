@@ -3,7 +3,8 @@ cer_threshold: 0.10
 target_sr: 16000
 tables:
   source:
-    - corrected_generated_texts
-    - generated_texts
-    - contextual_generated_texts
+    # - corrected_generated_texts
+    # - generated_texts
+    # - contextual_generated_texts
+    - policy_sentences
 

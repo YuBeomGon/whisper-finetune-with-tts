@@ -7,6 +7,9 @@ train_utterances → Hugging Face Dataset 변환 스크립트
   python -m dataops.scripts.build_hf_dataset \
     --dataset-tag 20240915_v1 \
     --output-dir data/processed/datasets/20240915_v1
+  python -m dataops.scripts.31_build_hf_dataset  --config dataops/config/pipelines/dataset_export.yaml   \
+      --dataset-tag 20251112_v1     --output-dir data/processed/datasets/20251112_v1 \
+          --no-require-approved --save-to-disk
 """
 from __future__ import annotations
 
@@ -33,6 +36,7 @@ SUPPORTED_TABLES = [
     "generated_texts",
     "corrected_generated_texts",
     "contextual_generated_texts",
+    "policy_sentences"
 ]
 
 
