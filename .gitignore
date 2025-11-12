@@ -19,3 +19,4 @@ env/
 # Application Specific Ignores
 # ==================================
 data/
+.env
